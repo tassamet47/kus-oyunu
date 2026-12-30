@@ -5,10 +5,10 @@ export const SU = { su4: { value: [0, 1, 2, 3].map(() => new T.Color()) }, renk:
 export const SUYU = new T.ShaderMaterial({ uniforms: { ...U, su4: SU.su4, akis: SU.akis, kop: SU.kop, dire: SU.dire, halka: SU.halka, dip: SU.dip }, transparent: true, depthWrite: true, vertexShader: `attribute vec3 sk;uniform float zm,kop,akis;varying vec3 vP,vS;void main(){vec4 w=modelMatrix*vec4(position,1.);float a=.035+kop*.11;w.y+=a*(sin(w.z*1.1-akis*2.6+w.x*.6)+.7*sin(w.x*1.7+w.z*.5+akis*1.7))*smoothstep(0.,1.5,sk.y);vP=w.xyz;vS=sk;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `${ISIK}uniform vec3 su4[4];uniform float kop,akis,dire[6];uniform vec4 halka[6],dip[6];varying vec3 vP,vS;
 void main(){vec3 V=cameraPosition-vP;float uz=length(V);V/=uz;vec2 p=vP.xz;
-float n1=texture2D(gur,p*vec2(.055,.03)-vec2(0.,akis*.025)).r,n2=texture2D(gur,vec2(p.x*.085,p.y*.02-akis*.06)).r,n3=texture2D(gur,vec2(p.x*.24,p.y*.1-akis*.13)).b,n4=texture2D(gur,vec2(p.x*.055+.4,p.y*.012-akis*.04)).r+(vS.z-.5)*.02;
+float n1=texture2D(gur,p*vec2(.055,.03)-vec2(0.,akis*.025)).r,n2=texture2D(gur,vec2(p.x*.085,p.y*.02-akis*.06)).r,n3=texture2D(gur,vec2(p.x*.24,p.y*.1-akis*.13)).b;
 float t=vS.x+(n1-.5)*.7+(vS.z-.5)*.13;
 vec3 a=mix(su4[0],su4[1],smoothstep(.1,.2,t)*.85+smoothstep(.2,.3,t)*.15);a=mix(a,su4[2],smoothstep(.46,.5,t)*.5+smoothstep(.72,.78,t)*.38);
-float k1=smoothstep(.575,.6,n2+(vS.z-.5)*.05),k2=max(smoothstep(.02,.012,abs(n4-.56)),smoothstep(.013,.006,abs(n4-.44))*.8);a=mix(a,mix(su4[1],su4[0],.35),k1*.6);a=mix(a,su4[3]*1.15,k2*.85*smoothstep(.1,.25,vS.x));
+float k1=smoothstep(.575,.6,n2+(vS.z-.5)*.05);a=mix(a,mix(su4[1],su4[0],.35),k1*.6);
 {float l=dot(a,vec3(.25,.65,.1));a=max(mix(vec3(l),a,1.18),0.);}a*=.88+.24*vS.z;
 float hk=0.;vec2 e=vec2(0.);for(int i=0;i<6;i++){vec2 q=p-halka[i].xy;float r=length(q),c=halka[i].z*2.6,o=exp(-pow((r-c)*3.2,2.))*halka[i].w*max(0.,1.-halka[i].z*.75);hk+=o;e+=q/max(r,.01)*o*.4;}
 vec2 g=vec2(texture2D(gur,p*.21-vec2(0.,akis*.06)).r,texture2D(gur,p*.19+vec2(.4,-akis*.05)).r)-.5;vec3 n=normalize(vec3(g*.22/(1.+uz*.03)+(fract(vS.z*vec2(7.3,3.7))-.5)*.09+e,1.).xzy);
