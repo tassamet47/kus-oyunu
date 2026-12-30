@@ -8,20 +8,36 @@ export const BOLGE = [
   { ad: 'Gökkuşağı Çağlayanı', bos: 3.9, hiz: 9.4, ara: 15, fark: 3.2, oynak: .3 },
   { ad: 'Ulu Orman', bos: 3.7, hiz: 9.6, ara: 14.8, fark: 3.6, oynak: .15 },
   { ad: 'Nilüfer Gölü', bos: 3.6, hiz: 10.2, ara: 15.4, fark: 3.8, oynak: .3 },
-  { ad: 'Nehrin Kaynağı', bos: 3.45, hiz: 10.4, ara: 15, fark: 3.6, oynak: .45 }];
+  { ad: 'Nehrin Kaynağı', bos: 3.45, hiz: 10.4, ara: 15, fark: 3.6, oynak: .45 },
+  // kaynaktan sonrası sonsuz: önce yeni yerler, sonra hepsi karışık sırayla
+  { ad: 'Karlı Vadi', bos: 3.8, hiz: 9.6, ara: 15, fark: 3.4, oynak: .2 },
+  { ad: 'Palmiye Koyu', bos: 3.8, hiz: 9.8, ara: 15.2, fark: 3.4, oynak: .25 },
+  { ad: 'Lavanta Tepeleri', bos: 3.7, hiz: 10, ara: 15.2, fark: 3.6, oynak: .3 },
+  { ad: 'Kaktüs Kanyonu', bos: 3.7, hiz: 9.8, ara: 15, fark: 3.6, oynak: .3 },
+  { ad: 'Kristal Vadi', bos: 3.7, hiz: 9.8, ara: 15, fark: 3.6, oynak: .4 },
+  { ad: 'Şeker Diyarı', bos: 3.7, hiz: 10, ara: 15.2, fark: 3.6, oynak: .35 },
+  { ad: 'Fenerli Gece', bos: 3.8, hiz: 9.6, ara: 15.2, fark: 3.4, oynak: .25 },
+  { ad: 'Bambu Korusu', bos: 3.7, hiz: 9.8, ara: 15, fark: 3.6, oynak: .3 },
+  { ad: 'Balkabağı Tarlası', bos: 3.7, hiz: 10, ara: 15.2, fark: 3.6, oynak: .35 },
+  { ad: 'Mercan Bahçesi', bos: 3.6, hiz: 10.2, ara: 15.4, fark: 3.6, oynak: .4 },
+  { ad: 'Kor Vadisi', bos: 3.6, hiz: 10.2, ara: 15.2, fark: 3.6, oynak: .45 }];
 export const YUVA = 13, GECIT = 14, BAS = 24, SON = 20; // 0. yuva nehir ağzında, 12. yuva kaynakta
-export const bolgeNo = y => Math.min(5, y >> 1), uz = y => BAS + (GECIT - 1) * BOLGE[bolgeNo(y)].ara + SON;
-const ZL = [0]; for (let i = 0; i < 400; i++) ZL.push(ZL[i] + uz(i < 12 ? i : i % 12)); export const yuvaZ = y => ZL[y];
-export const bolgeZ = z => { let y = 0; while (y < 399 && ZL[y + 1] <= z) y++; const b = y < 12 ? bolgeNo(y) : bolgeNo(y % 12), o = y === 0 ? b : y < 12 ? bolgeNo(y - 1) : bolgeNo((y - 1) % 12), u = Math.min(1, (z - ZL[y]) / 34); return { y, a: o, b, u: o === b ? 1 : u * u * (3 - 2 * u) }; };
+// b. çift yuvanın teması: ilk tur sırayla, sonra her tur yeniden karılır; aynı tema arka arkaya gelmez
+const KAR = new Map(), karma = t => { if (!KAR.has(t)) { const N = BOLGE.length, L = [...Array(N).keys()], r = rng(t * 7717 + 3); if (t) { for (let i = N - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } const o = karma(t - 1)[N - 1]; if (L[0] === o) [L[0], L[1]] = [L[1], L[0]]; } KAR.set(t, L); } return KAR.get(t); };
+export const temaNo = b => b <= 0 ? 0 : karma(b / BOLGE.length | 0)[b % BOLGE.length], bolgeNo = y => temaNo(y >> 1), uz = y => BAS + (GECIT - 1) * BOLGE[bolgeNo(y)].ara + SON;
+// yuvaların yeri gerektikçe hesaplanır; uçuş hep 0 yakınından başlar ki uzakta sayılar bozulmasın
+const ZL = [0]; let tb = 0; const zl = y => { while (ZL.length <= y) ZL.push(ZL[ZL.length - 1] + uz(ZL.length - 1)); return ZL[y]; };
+export const taban = y => { const d = zl(y) !== tb; tb = zl(y); return d; }, yuvaZ = y => zl(y) - tb;
+let yi = 0; export const bolgeZ = z => { const q = z + tb; while (yi > 0 && ZL[yi] > q) yi--; while (zl(yi + 1) <= q) yi++; const y = yi, b = y >> 1, a = y ? (y - 1) >> 1 : 0, u = Math.min(1, Math.max(0, (q - ZL[y]) / 34)); return { y, a, b, u: a === b ? 1 : u * u * (3 - 2 * u) }; };
 // y. yuvadan sonrakine kadar olan geçitler ve balıklar
 export function parkur(y) {
-  const b = BOLGE[bolgeNo(y < 12 ? y : y % 12)], ek = y < 12 ? (y % 2) * .16 : .35 + Math.min(.5, (y - 12) * .05), r = rng(y * 977 + 31), g = [], bos = b.bos - ek; let m = 4.4, f = [];
-  for (let i = 0; i < GECIT; i++) { const h = bos / 2 + .55, u = 8.6 - bos / 2 + .4; let yeni = m; for (let k = 0; k < 12; k++) { yeni = h + r() * (u - h); const d = Math.abs(yeni - m); if (d <= b.fark && d > b.fark * .25) break; yeni = Math.max(h, Math.min(u, m + (r() < .5 ? -1 : 1) * b.fark * .6)); } m = i ? yeni : 4.4; const o = i > 2 && r() < b.oynak ? .55 + r() * .35 : 0; g.push({ z: ZL[y] + BAS + i * b.ara, m, bos: bos + o * .5, o, w: 1.1 + r() * .5, f: r() * 6.28, i, gec: 0, tur: r() }); }
+  const b = BOLGE[bolgeNo(y)], ek = y < 12 ? (y % 2) * .16 : .08 + Math.min(.34, (y - 12) * .012), r = rng(y * 977 + 31), g = [], bos = b.bos - ek; let m = 4.4, f = [];
+  for (let i = 0; i < GECIT; i++) { const h = bos / 2 + .55, u = 8.6 - bos / 2 + .4; let yeni = m; for (let k = 0; k < 12; k++) { yeni = h + r() * (u - h); const d = Math.abs(yeni - m); if (d <= b.fark && d > b.fark * .25) break; yeni = Math.max(h, Math.min(u, m + (r() < .5 ? -1 : 1) * b.fark * .6)); } m = i ? yeni : 4.4; const o = i > 2 && r() < b.oynak ? .55 + r() * .35 : 0; g.push({ z: yuvaZ(y) + BAS + i * b.ara, m, bos: bos + o * .5, o, w: 1.1 + r() * .5, f: r() * 6.28, i, gec: 0, tur: r() }); }
   // Balık: kuş yaklaşınca uçuş çizgisinin biraz altına sıçrar. Altın alabalık daha alçaktır, iki balık sayılır.
   let son = -2; for (let i = 0; i < GECIT - 1; i++) { const n = g[i + 1], yol = (g[i].m + n.m) / 2; if (i - son < 2 && r() < .3) continue; if (r() < .85) { son = i; const alt = i > 2 && r() < .28; f.push({ z: g[i].z + b.ara * .5, alt: alt ? 1 : 0, te: Math.max(1.2, Math.min(5, alt ? yol - 1.9 : Math.max(yol - 1, n.m - n.bos / 2 + .5))), t: r() * 3, al: 0, y: 0 }); } }
   // Dipteki iri balık: ancak yüksekten, süzülmeden dalınca erişilir. Hep yüksek bir geçidin ardında ve inilebilir bir geçidin önünde durur.
   const aday = g.map((q, i) => i).filter(i => i > 0 && i < GECIT - 1 && g[i].m >= 4.1 && g[i + 1].m - g[i + 1].bos / 2 < (y ? 2.7 : 2.2)).sort((p, q) => g[q].m - g[p].m).slice(0, 2); for (const i of aday) { f = f.filter(q => q.z < g[i].z || q.z > g[i + 1].z); f.push({ z: g[i].z + b.ara * .43, alt: 0, der: 1, t: r() * 3, al: 0, y: 0 }); } f.sort((p, q) => p.z - q.z);
-  return { g, f, hiz: b.hiz * (y < 12 ? 1 : 1.06), bit: ZL[y + 1] };
+  return { g, f, hiz: b.hiz * (y < 12 ? 1 : 1 + Math.min(.08, (y - 12) * .003)), bit: yuvaZ(y + 1) };
 }
 export const merkez = (g, t) => g.o ? g.m + Math.sin(t * g.w + g.f) * g.o : g.m;
 export const balikY = (f, t, dz = 99) => { if (f.der) return -1.15 + .08 * Math.sin(t * 1.3 + f.t); return Math.max(-.5, f.te * (1 - ((dz - .2) / 6) ** 2)); }; export const BY = 1.75;
